@@ -70,34 +70,70 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainLayout() {
     val navigationController = rememberNavController()
-    NavHost(navController = navigationController, startDestination = "clicker") {
-        composable("clicker") {
-            Clicker(navigationController)
+    Scaffold(
+        bottomBar = {
+            BottomAppBar(
+
+                actions = {
+                    IconButton(
+                        modifier = Modifier.weight(1.0f),
+                        onClick = {
+                            navigationController.navigate("clicker")
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.cursor),
+                            contentDescription = "cursor",
+                            tint = Color.Unspecified
+                        )
+                    }
+                    IconButton(
+                        modifier = Modifier.weight(1.0f),
+                        onClick = {
+                            navigationController.navigate("action_log")
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.star),
+                            contentDescription = "cursor",
+                            tint = Color.Unspecified
+                        )
+                    }
+                }
+            )
         }
-        composable(route = "action_log")
-        {
-            ActionLog(navigationController)
+    ) { paddingValues ->
+        NavHost(navController = navigationController, startDestination = "clicker") {
+            composable("clicker") {
+                Clicker(navigationController)
+            }
+            composable(route = "action_log")
+            {
+                ActionLog(navigationController)
+            }
         }
     }
 
 }
 @Composable
 fun Clicker(navController: NavController) {
-    var clicks by rememberSaveable { mutableIntStateOf(0) }
-    var time by rememberSaveable { mutableIntStateOf(0) }
-    var cps by rememberSaveable { mutableDoubleStateOf(0.0) }
-    var running by rememberSaveable { mutableStateOf(true) }
     val config = LocalConfiguration.current
     val context = LocalContext.current
     val dataStoreManager = remember { DataStoreManager(context) }
     val coroutineScope = rememberCoroutineScope()
-    val cpsMax by dataStoreManager.cpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
+    var clicks by dataStoreManager.clicksValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
+    var time by dataStoreManager.timeValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
+    var cps by dataStoreManager.cpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
+    val cpsMax by dataStoreManager.maxCpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
+    var running by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(key1 = null) {
         while (true) {
             delay(1000L)
             if (running) {
-                time += 1
+                coroutineScope.launch {
+                    dataStoreManager.updateTime(time + 1)
+                }
             }
             cps = clicks / time.toDouble()
             if (cps > cpsMax) {
@@ -122,38 +158,6 @@ fun Clicker(navController: NavController) {
     }
 
     if (config.orientation == Configuration.ORIENTATION_PORTRAIT) {
-        Scaffold(
-            bottomBar = {
-                BottomAppBar(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    actions = {
-                        IconButton(
-                            onClick = {
-                                clicks += 100
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.cursor),
-                                contentDescription = "cursor",
-                                tint = Color.Unspecified
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                navController.navigate("action_log")
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.outline_list_24),
-                                contentDescription = "cursor",
-                                tint = Color.Unspecified
-                            )
-                        }
-                    }
-                )
-            }
-        ) { innerPadding ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxSize()
@@ -169,7 +173,7 @@ fun Clicker(navController: NavController) {
                     clicks++
                 }
             }
-        }
+
     } else {
         Row(
             horizontalArrangement = Arrangement.Center,
@@ -271,4 +275,3 @@ fun ResumeButton(running: Boolean, click: () -> Unit){
         )
     }
 }
-
