@@ -1,0 +1,274 @@
+package com.example.myapplication
+
+import android.content.res.Configuration
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.BottomAppBarDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MainLayout()
+        }
+    }
+}
+
+@Composable
+fun MainLayout() {
+    val navigationController = rememberNavController()
+    NavHost(navController = navigationController, startDestination = "clicker") {
+        composable("clicker") {
+            Clicker(navigationController)
+        }
+        composable(route = "action_log")
+        {
+            ActionLog(navigationController)
+        }
+    }
+
+}
+@Composable
+fun Clicker(navController: NavController) {
+    var clicks by rememberSaveable { mutableIntStateOf(0) }
+    var time by rememberSaveable { mutableIntStateOf(0) }
+    var cps by rememberSaveable { mutableDoubleStateOf(0.0) }
+    var running by rememberSaveable { mutableStateOf(true) }
+    val config = LocalConfiguration.current
+    val context = LocalContext.current
+    val dataStoreManager = remember { DataStoreManager(context) }
+    val coroutineScope = rememberCoroutineScope()
+    val cpsMax by dataStoreManager.cpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
+
+    LaunchedEffect(key1 = null) {
+        while (true) {
+            delay(1000L)
+            if (running) {
+                time += 1
+            }
+            cps = clicks / time.toDouble()
+            if (cps > cpsMax) {
+                coroutineScope.launch {
+                    dataStoreManager.updateMaxCps(cps)
+                }
+            }
+        }
+    }
+
+    val lifecycle = LocalLifecycleOwner.current
+    DisposableEffect(key1 = lifecycle) {
+        val observer = LifecycleEventObserver { source, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                running = false
+            }
+        }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.lifecycle.removeObserver(observer)
+        }
+    }
+
+    if (config.orientation == Configuration.ORIENTATION_PORTRAIT) {
+        Scaffold(
+            bottomBar = {
+                BottomAppBar(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                clicks += 100
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.cursor),
+                                contentDescription = "cursor",
+                                tint = Color.Unspecified
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                navController.navigate("action_log")
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.outline_list_24),
+                                contentDescription = "cursor",
+                                tint = Color.Unspecified
+                            )
+                        }
+                    }
+                )
+            }
+        ) { innerPadding ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Spacer(modifier = Modifier.height(64.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Stats(time, clicks, cps, cpsMax)
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+                ClickButton(running) {
+                    clicks++
+                }
+            }
+        }
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxSize()
+        ){
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Stats(time, clicks, cps, cpsMax)
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.weight(1f)
+            ) {
+                ClickButton(running) {
+                    clicks++
+                }
+                ResumeButton(running) {
+                    if (running) {
+                        time = 0
+                        clicks = 0
+                    } else {
+                        running = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ActionLog(navController: NavController){
+
+}
+@Composable
+fun Stats(
+    time: Int,
+    clicks: Int,
+    cps: Double,
+    cpsMax: Double,
+) {
+    Row() {
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.weight(2.0f)
+        ) {
+            Text(text = "Elapsed time:", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "Clicks:", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "Clicks per second:", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "Max:", fontSize = 24.sp)
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(
+            horizontalAlignment = Alignment.Start,
+            modifier = Modifier.weight(1.0f)
+        ) {
+            Text(text = "$time", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "$clicks", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "${String.format("%.2f", cps)}", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "${String.format("%.2f", cpsMax)}", fontSize = 24.sp)
+        }
+    }
+}
+
+@Composable
+fun ClickButton(running: Boolean, click: () -> Unit) {
+    Button(
+        enabled = running,
+        onClick = {
+            click()
+        }
+    ) {
+        Text(text = "Click me", fontSize = 20.sp)
+    }
+    Spacer(modifier = Modifier.height(24.dp))
+}
+
+@Composable
+fun ResumeButton(running: Boolean, click: () -> Unit){
+    Button(
+        onClick = {
+            click()
+        }
+    ) {
+        Text(text = if (running) "Reset" else "Resume", fontSize = 20.sp)
+    }
+    if (!running) {
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "PAUSED"
+        )
+    }
+}
+
