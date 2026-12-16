@@ -56,6 +56,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,7 +74,6 @@ fun MainLayout() {
     Scaffold(
         bottomBar = {
             BottomAppBar(
-
                 actions = {
                     IconButton(
                         modifier = Modifier.weight(1.0f),
@@ -105,37 +105,41 @@ fun MainLayout() {
     ) { paddingValues ->
         NavHost(navController = navigationController, startDestination = "clicker") {
             composable("clicker") {
-                Clicker(navigationController)
+                Clicker()
             }
             composable(route = "action_log")
             {
-                ActionLog(navigationController)
+                ActionLog()
             }
         }
     }
 
 }
 @Composable
-fun Clicker(navController: NavController) {
+fun Clicker() {
     val config = LocalConfiguration.current
     val context = LocalContext.current
     val dataStoreManager = remember { DataStoreManager(context) }
     val coroutineScope = rememberCoroutineScope()
-    var clicks by dataStoreManager.clicksValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
-    var time by dataStoreManager.timeValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
-    var cps by dataStoreManager.cpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
+    val clicks by dataStoreManager.clicksValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
+    val time by dataStoreManager.timeValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
+    val cps by dataStoreManager.cpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
     val cpsMax by dataStoreManager.maxCpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
     var running by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(key1 = null) {
         while (true) {
-            delay(1000L)
+            delay(1000L.milliseconds)
             if (running) {
                 coroutineScope.launch {
                     dataStoreManager.updateTime(time + 1)
                 }
             }
-            cps = clicks / time.toDouble()
+            coroutineScope.launch {
+                if (time != 0) {
+                    dataStoreManager.updateCps(clicks / time.toDouble())
+                }
+            }
             if (cps > cpsMax) {
                 coroutineScope.launch {
                     dataStoreManager.updateMaxCps(cps)
@@ -158,21 +162,23 @@ fun Clicker(navController: NavController) {
     }
 
     if (config.orientation == Configuration.ORIENTATION_PORTRAIT) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxSize()
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Spacer(modifier = Modifier.height(64.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Spacer(modifier = Modifier.height(64.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Stats(time, clicks, cps, cpsMax)
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-                ClickButton(running) {
-                    clicks++
+                Stats(time, clicks, cps, cpsMax)
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            ClickButton(running) {
+                coroutineScope.launch {
+                    dataStoreManager.updateClicks(clicks + 1)
                 }
             }
+        }
 
     } else {
         Row(
@@ -191,12 +197,16 @@ fun Clicker(navController: NavController) {
                 modifier = Modifier.weight(1f)
             ) {
                 ClickButton(running) {
-                    clicks++
+                    coroutineScope.launch {
+                        dataStoreManager.updateClicks(clicks + 1)
+                    }
                 }
                 ResumeButton(running) {
                     if (running) {
-                        time = 0
-                        clicks = 0
+                        coroutineScope.launch {
+                            dataStoreManager.updateTime(0)
+                            dataStoreManager.updateClicks(clicks + 1)
+                        }
                     } else {
                         running = true
                     }
@@ -207,7 +217,7 @@ fun Clicker(navController: NavController) {
 }
 
 @Composable
-fun ActionLog(navController: NavController){
+fun ActionLog(){
 
 }
 @Composable
