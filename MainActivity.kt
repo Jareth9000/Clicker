@@ -29,19 +29,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusModifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -123,6 +129,7 @@ fun Clicker() {
     val coroutineScope = rememberCoroutineScope()
     val clicks by dataStoreManager.clicksValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
     val time by dataStoreManager.timeValue().collectAsState(initial = 0, coroutineScope.coroutineContext)
+    val money by dataStoreManager.moneyValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
     val cps by dataStoreManager.cpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
     val cpsMax by dataStoreManager.maxCpsValue().collectAsState(initial = 0.0, coroutineScope.coroutineContext)
     var running by rememberSaveable { mutableStateOf(true) }
@@ -170,7 +177,7 @@ fun Clicker() {
             Row(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Stats(time, clicks, cps, cpsMax)
+                Stats(time, clicks, money, cps, cpsMax)
             }
             Spacer(modifier = Modifier.height(24.dp))
             ClickButton(running) {
@@ -189,7 +196,7 @@ fun Clicker() {
             Column(
                 modifier = Modifier.weight(1f)
             ) {
-                Stats(time, clicks, cps, cpsMax)
+                Stats(time, clicks, money, cps, cpsMax)
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -211,6 +218,14 @@ fun Clicker() {
                         running = true
                     }
                 }
+                if (clicks == 10) {
+                    Offer(
+                        intro = "Hello, I would like to offer: ",
+                        offer = "$1. But you have to remember me when you make it big!"
+                    ) {
+
+                    }
+                }
             }
         }
     }
@@ -224,6 +239,7 @@ fun ActionLog(){
 fun Stats(
     time: Int,
     clicks: Int,
+    money: Double,
     cps: Double,
     cpsMax: Double,
 ) {
@@ -235,6 +251,8 @@ fun Stats(
             Text(text = "Elapsed time:", fontSize = 24.sp)
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = "Clicks:", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "Money:", fontSize = 24.sp)
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = "Clicks per second:", fontSize = 24.sp)
             Spacer(modifier = Modifier.height(16.dp))
@@ -248,6 +266,8 @@ fun Stats(
             Text(text = "$time", fontSize = 24.sp)
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = "$clicks", fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "${String.format("%.2f", money)}", fontSize = 24.sp)
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = "${String.format("%.2f", cps)}", fontSize = 24.sp)
             Spacer(modifier = Modifier.height(16.dp))
@@ -283,5 +303,31 @@ fun ResumeButton(running: Boolean, click: () -> Unit){
         Text(
             text = "PAUSED"
         )
+    }
+}
+
+@Composable
+fun Offer(intro: String, offer: String, click: () -> Unit) {
+    var visibility by remember { mutableFloatStateOf(1.0f) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.alpha(visibility)
+    ) {
+        Text(text = intro, fontSize = 24.sp)
+        Text(text = offer, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Row(
+
+        ) {
+            Button(
+                onClick = {
+                    visibility = 0.0f
+                }
+            ) {
+                Text(text = "Decline", fontSize = 24.sp)
+            }
+            Button(click) {
+                Text(text = "Accept", fontSize = 24.sp)
+            }
+        }
     }
 }

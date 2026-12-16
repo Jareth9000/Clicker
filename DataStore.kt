@@ -15,6 +15,7 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ap
 class DataStoreManager (private val context: Context) {
     private val timeKey = intPreferencesKey("time_value")
     private val clicksKey = intPreferencesKey("clicks_value")
+    private val moneyKey = doublePreferencesKey("money_value")
     private val cpsKey = doublePreferencesKey("cps_value")
     private val maxCpsKey = doublePreferencesKey("max_cps_value")
 
@@ -39,6 +40,18 @@ class DataStoreManager (private val context: Context) {
     suspend fun updateClicks(updated: Int) {
         context.dataStore.edit { preferences ->
             preferences[clicksKey] = updated
+        }
+    }
+
+    fun moneyValue(): Flow<Double> {
+        return context.dataStore.data.map { preferences ->
+            preferences[moneyKey] ?: 0.0
+        }
+    }
+
+    suspend fun updateMoney(updated: Double) {
+        context.dataStore.edit { preferences ->
+            preferences[moneyKey] = updated
         }
     }
 
