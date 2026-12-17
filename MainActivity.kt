@@ -5,6 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -115,7 +118,7 @@ fun MainLayout() {
             }
             composable(route = "action_log")
             {
-                ActionLog()
+                Store()
             }
         }
     }
@@ -185,6 +188,16 @@ fun Clicker() {
                     dataStoreManager.updateClicks(clicks + 1)
                 }
             }
+            if (clicks >= 10) {
+                Offer(
+                    intro = "Hello, I would like to offer: ",
+                    offer = "$1. But you have to remember me when you make it big!"
+                ) {
+                    coroutineScope.launch {
+                        dataStoreManager.updateMoney(money + 1)
+                    }
+                }
+            }
         }
 
     } else {
@@ -218,12 +231,12 @@ fun Clicker() {
                         running = true
                     }
                 }
-                if (clicks == 10) {
-                    Offer(
-                        intro = "Hello, I would like to offer: ",
-                        offer = "$1. But you have to remember me when you make it big!"
-                    ) {
-
+                Offer(
+                    intro = "Hello, I would like to offer: ",
+                    offer = "$1. But you have to remember me when you make it big!"
+                ) {
+                    coroutineScope.launch {
+                        dataStoreManager.updateMoney(money + 1)
                     }
                 }
             }
@@ -232,8 +245,12 @@ fun Clicker() {
 }
 
 @Composable
-fun ActionLog(){
-
+fun Store(time: Int,
+          clicks: Int,
+          money: Double,
+          cps: Double,
+          cpsMax: Double){
+    Stats(time,clicks,money,cps,cpsMax)
 }
 @Composable
 fun Stats(
@@ -308,25 +325,37 @@ fun ResumeButton(running: Boolean, click: () -> Unit){
 
 @Composable
 fun Offer(intro: String, offer: String, click: () -> Unit) {
-    var visibility by remember { mutableFloatStateOf(1.0f) }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.alpha(visibility)
+    var visibility by rememberSaveable { mutableStateOf(true) }
+    AnimatedVisibility(
+        visible = visibility,
+        enter = fadeIn(),
+        exit = fadeOut()
     ) {
-        Text(text = intro, fontSize = 24.sp)
-        Text(text = offer, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Row(
-
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .width(300.dp)
         ) {
-            Button(
-                onClick = {
-                    visibility = 0.0f
-                }
+            Text(text = intro, fontSize = 24.sp)
+            Text(text = offer, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Row(
+
             ) {
-                Text(text = "Decline", fontSize = 24.sp)
-            }
-            Button(click) {
-                Text(text = "Accept", fontSize = 24.sp)
+                Button(
+                    onClick = {
+                        visibility = false
+                    }
+                ) {
+                    Text(text = "Decline", fontSize = 24.sp)
+                }
+                Spacer(Modifier.width(16.dp))
+                Button(
+                    onClick = {
+                        visibility = false
+                    }
+                ) {
+                    Text(text = "Accept", fontSize = 24.sp)
+                }
             }
         }
     }
