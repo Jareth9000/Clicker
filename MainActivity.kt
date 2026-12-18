@@ -15,13 +15,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -31,32 +27,23 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.focusModifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -99,7 +86,7 @@ fun MainLayout() {
                     IconButton(
                         modifier = Modifier.weight(1.0f),
                         onClick = {
-                            navigationController.navigate("action_log")
+                            navigationController.navigate("store")
                         }
                     ) {
                         Icon(
@@ -116,13 +103,17 @@ fun MainLayout() {
             composable("clicker") {
                 Clicker()
             }
-            composable(route = "action_log")
-            {
-                Store()
+            composable(
+                route = "store/{money}",
+                arguments = listOf(navArgument("money") {
+                })
+            ) { previousScreen ->
+                val passedNum = previousScreen.arguments?.getDouble("money") ?: 0.0
+                Store(navController = navigationController, passedNum)
             }
+
         }
     }
-
 }
 @Composable
 fun Clicker() {
@@ -243,14 +234,9 @@ fun Clicker() {
         }
     }
 }
-
 @Composable
-fun Store(time: Int,
-          clicks: Int,
-          money: Double,
-          cps: Double,
-          cpsMax: Double){
-    Stats(time,clicks,money,cps,cpsMax)
+fun Store(navController: NavController, money: Any){
+
 }
 @Composable
 fun Stats(
